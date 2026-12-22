@@ -1,15 +1,326 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pocket Rolf 3D Labs</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-           background: #0b0b0d; color: #eee; font-family: system-ui, sans-serif; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Rolf 3D Labs | 3D renders, animation and prototypes</title>
+<meta name="description" content="Renders, animation and 3D-printed prototypes for industrial and technical products, from first sketch to finished film.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* ---------- Tokens ----------
+   The page background is the material of each stage:
+   studio black (intro, render), sketch paper, blueprint, filament brown. */
+:root{
+  --studio:#0b0d10; --render:#050607; --sketch:#d9dee0; --blueprint:#0a2540; --filament:#1d1a18; --print:#ff6a1f;
+  --bg:var(--studio); --fg:#e9ecef; --muted:rgba(233,236,239,.7); --line:rgba(233,236,239,.28); --accent:#e9ecef;
+  --pad:clamp(1.25rem,4vw,3rem);
+  --left:clamp(1.25rem,12vw,11rem);
+}
+body[data-stage="intro"], html:not(.js) [data-chapter="intro"]{--bg:var(--studio);--fg:#e9ecef;--muted:rgba(233,236,239,.7);--line:rgba(233,236,239,.28);--accent:#e9ecef}
+body[data-stage="sketch"], html:not(.js) [data-chapter="sketch"]{--bg:var(--sketch);--fg:#14181c;--muted:rgba(20,24,28,.72);--line:rgba(20,24,28,.4);--accent:#14181c}
+body[data-stage="cad"], html:not(.js) [data-chapter="cad"]{--bg:var(--blueprint);--fg:#e8f1fa;--muted:rgba(232,241,250,.75);--line:rgba(232,241,250,.38);--accent:#e8f1fa}
+body[data-stage="print"], html:not(.js) [data-chapter="print"]{--bg:var(--filament);--fg:#f1ebe4;--muted:rgba(241,235,228,.72);--line:rgba(241,235,228,.3);--accent:var(--print)}
+body[data-stage="render"], html:not(.js) [data-chapter="render"]{--bg:var(--render);--fg:#eceff1;--muted:rgba(236,239,241,.7);--line:rgba(236,239,241,.25);--accent:#eceff1}
+html:not(.js) [data-chapter]{background:var(--bg);color:var(--fg)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font:400 1.0625rem/1.6 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-stretch:100%;
+  transition:background-color .9s ease,color .9s ease;
+}
+h1,h2,h3{font-stretch:125%;font-weight:700;line-height:1.04;letter-spacing:-.015em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.6rem,7vw,6.2rem)}
+h2{font-size:clamp(2rem,4.6vw,4.2rem)}
+h3{font-size:clamp(1.5rem,2.4vw,2rem)}
+p{margin:0}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.25em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:#e9ecef;color:#0b0d10;padding:.6rem 1rem;z-index:20}
+.skip:focus{left:var(--pad);top:.75rem}
+
+/* ---------- Top bar ---------- */
+.top{position:absolute;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:baseline;gap:.75rem 2rem;flex-wrap:wrap;padding:1.5rem var(--pad);color:#e9ecef}
+.brand{font-stretch:125%;font-weight:700;text-decoration:none}
+.top nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap;font-size:.95rem}
+
+/* ---------- Process rail ---------- */
+.rail{position:fixed;left:2rem;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:.9rem;font-size:.9rem}
+.rail a{text-decoration:none;color:var(--muted);padding-left:1.1rem;position:relative;transition:color .4s}
+.rail a::before{content:"";position:absolute;left:0;top:50%;width:.6rem;border-top:1px solid currentColor;transition:width .4s}
+.rail a[aria-current]{color:var(--fg);font-weight:600}
+.rail a[aria-current]::before{width:.9rem;border-top-width:2px}
+@media (max-width:1000px){.rail{display:none}:root{--left:var(--pad)}}
+
+/* ---------- Frames (placeholders for images and video) ---------- */
+.frame{position:relative;margin:0;aspect-ratio:16/9;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;transition:border-color .9s ease}
+.frame .obj{height:84%;width:auto;display:block}
+.cap{position:absolute;left:.9rem;bottom:.7rem;right:.9rem;font-size:.8rem;color:var(--muted)}
+.frame.empty{aspect-ratio:4/3}
+.frame.empty .cap{position:static;text-align:center;padding:1rem}
+.o{fill:var(--f,none);stroke:var(--s,currentColor);stroke-width:var(--w,1px);stroke-dasharray:var(--d,none);stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.dim{fill:none;stroke:currentColor;stroke-width:1px;vector-effect:non-scaling-stroke}
+.dimt{fill:currentColor;font:500 8px "Archivo",sans-serif}
+
+.f-sketch{color:#14181c;background-image:linear-gradient(rgba(20,24,28,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(20,24,28,.09) 1px,transparent 1px);background-size:32px 32px}
+.f-sketch .obj{--s:#14181c;--w:2px;filter:url(#rough)}
+.f-sketch .dimt{font-style:italic;font-size:9px}
+.f-cad{color:#e8f1fa;background-image:linear-gradient(rgba(232,241,250,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(232,241,250,.10) 1px,transparent 1px);background-size:32px 32px}
+.f-cad .obj{--s:#e8f1fa;--w:1px}
+.f-print{background:#141210;color:#f1ebe4}
+.f-print .obj{--w:1.2px}
+.f-render,.hero .frame{background:radial-gradient(ellipse 60% 70% at 50% 45%,#232a32 0%,#050607 72%);color:#eceff1}
+.f-render .obj,.hero .obj{--f:url(#metal);--s:rgba(255,255,255,.22);--w:1px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;background:var(--studio)}
+.hero .frame{position:absolute;inset:0;aspect-ratio:auto;border:0;background:radial-gradient(ellipse 45% 60% at 68% 45%,#222a32 0%,#0b0d10 72%)}
+.hero .obj{height:80%;transform:translateX(24%)}
+.hero .cap{left:auto;right:var(--pad);bottom:1rem;width:auto;text-align:right}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:65%;background:linear-gradient(to top,#0b0d10 8%,transparent);z-index:1;pointer-events:none}
+.hero-copy{position:relative;z-index:2;padding:0 var(--pad) clamp(2.5rem,9vh,5.5rem) var(--left);max-width:60rem}
+.hero-copy p{margin-top:1.25rem;max-width:36ch;font-size:1.2rem;color:var(--muted)}
+.actions{display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem}
+.btn{display:inline-block;border:1px solid currentColor;padding:.8rem 1.4rem;font-weight:600;text-decoration:none}
+.btn:hover{background:#e9ecef;color:#0b0d10}
+
+/* ---------- Chapters ---------- */
+.chapter{min-height:100svh;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(1.5rem,4vw,4rem);align-items:center;padding:12vh var(--pad) 12vh var(--left);scroll-margin-top:0}
+.chapter .text p{color:var(--muted);max-width:34ch;margin-top:1.25rem}
+.more{display:inline-block;margin-top:1.5rem;font-weight:600;color:var(--accent)}
+@media (max-width:1000px){.chapter{grid-template-columns:1fr;min-height:0;padding-block:10vh}}
+
+/* ---------- Doors and contact ---------- */
+.more-lab{padding:14vh var(--pad) 8vh var(--left)}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);margin-top:2.5rem}
+.door{display:block;text-decoration:none}
+.door .frame{margin-bottom:1.25rem}
+.door:hover .frame,.door:focus-visible .frame{border-color:var(--fg)}
+.door p{color:var(--muted);margin-top:.5rem;max-width:34ch}
+@media (max-width:700px){.doors{grid-template-columns:1fr}}
+.contact{padding:10vh var(--pad) 10vh var(--left)}
+.contact p{margin-top:1.25rem;max-width:36ch;color:var(--muted)}
+.mail{display:inline-block;margin-top:1.5rem;font-stretch:125%;font-weight:700;font-size:clamp(1.3rem,3vw,2rem)}
+footer{padding:2rem var(--pad) 3rem var(--left);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem 2rem;font-size:.95rem;color:var(--muted)}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}
+
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style>
 </head>
-<body>
-  <h1>Pocket Rolf 3D Labs: editing in progress</h1>
+<body data-stage="intro">
+<a class="skip" href="#links">Skip to all links</a>
+
+<!-- Shared drawing definitions: one object (a process vessel) carried through every chapter.
+     Replace the vessel with your own product, or swap each .frame for a real image or video. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="vessel">
+      <path class="o" d="M60 50 Q60 30 100 30 Q140 30 140 50 V170 Q140 190 100 190 Q60 190 60 170 Z"/>
+      <path class="o" style="--f:none" d="M60 72 H140 M60 148 H140"/>
+      <path class="o" style="--f:none" d="M100 30 V14 M100 190 V212"/>
+      <rect class="o" x="92" y="8" width="16" height="6"/>
+      <rect class="o" x="92" y="212" width="16" height="6"/>
+      <path class="o" style="--f:none" d="M140 96 H176"/>
+      <rect class="o" x="176" y="88" width="6" height="16"/>
+      <path class="o" style="--f:none" d="M70 184 L58 226 M130 184 L142 226 M46 226 H154"/>
+    </g>
+    <linearGradient id="metal" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#3a4048"/><stop offset=".33" stop-color="#aeb6bf"/><stop offset=".45" stop-color="#e8edf2"/>
+      <stop offset=".72" stop-color="#6a727b"/><stop offset="1" stop-color="#20252b"/>
+    </linearGradient>
+    <radialGradient id="floor"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <pattern id="layers" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#2a2420"/><rect y="4" width="6" height="2" fill="#ff6a1f" opacity=".6"/>
+    </pattern>
+    <clipPath id="printed"><rect id="printClip" x="-20" y="230" width="240" height="30"/></clipPath>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="/">Pocket Rolf 3D Labs</a>
+  <nav aria-label="Sites">
+    <a href="https://prototyping.pocketrolf.com">Prototyping</a>
+    <a href="https://3drenders.pocketrolf.com">3D renders</a>
+    <a href="https://training.pocketrolf.com">Training</a>
+    <a href="https://artefactum.pocketrolf.com">Artefactum</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<nav class="rail" aria-label="Process">
+  <a href="#sketch">Brainstorm</a>
+  <a href="#cad">CAD</a>
+  <a href="#print">Prototype</a>
+  <a href="#render">Render</a>
+</nav>
+
+<main>
+  <!-- Hero: the finished render look. Swap the frame for a full-screen looping video. -->
+  <section class="hero" id="top" data-chapter="intro">
+    <figure class="frame" role="img" aria-label="Placeholder for a looping hero render">
+      <!-- Video example (muted loops autoplay on phones):
+      <video autoplay muted loop playsinline poster="hero.jpg"><source src="https://YOUR-HOST/hero.webm" type="video/webm"></video> -->
+      <svg class="obj" viewBox="-20 0 240 260"><ellipse cx="100" cy="228" rx="78" ry="8" fill="url(#floor)"/><use href="#vessel"/></svg>
+      <figcaption class="cap">Placeholder: hero render loop, WebM or MP4, under 5 MB</figcaption>
+    </figure>
+    <div class="hero-copy">
+      <h1>From first sketch to finished film.</h1>
+      <p>Renders, animation and 3D-printed prototypes for industrial and technical products.</p>
+      <div class="actions">
+        <a class="btn" href="#sketch">See how it works</a>
+        <a class="btn" href="#contact">Send a brief</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="sketch" data-chapter="sketch">
+    <div class="text">
+      <h2>Start with the problem.</h2>
+      <p>Sketches, constraints and rough options. We agree what the product must do before anything is modelled.</p>
+    </div>
+    <figure class="frame f-sketch" role="img" aria-label="Placeholder for a sketching timelapse">
+      <svg class="obj" viewBox="-20 0 240 260">
+        <use href="#vessel"/>
+        <path class="dim" d="M36 34 V186 M31 42 L36 34 L41 42 M31 178 L36 186 L41 178"/>
+        <text class="dimt" x="-16" y="114">how tall?</text>
+        <path class="dim" d="M150 74 Q166 84 172 90"/>
+        <text class="dimt" x="118" y="70">inlet here?</text>
+      </svg>
+      <figcaption class="cap">Placeholder: sketch timelapse or photo of notes, WebM loop or JPG</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter" id="cad" data-chapter="cad">
+    <div class="text">
+      <h2>Model it properly.</h2>
+      <p>Real dimensions and tolerances, built for printing, simulation or manufacturing.</p>
+    </div>
+    <figure class="frame f-cad" role="img" aria-label="Placeholder for a CAD turntable">
+      <svg class="obj" viewBox="-20 0 240 260">
+        <path class="dim" style="stroke-dasharray:10 3 2 3;opacity:.5" d="M100 0 V250"/>
+        <use href="#vessel"/>
+        <path class="dim" d="M60 242 H140 M60 236 V248 M140 236 V248"/>
+        <text class="dimt" x="94" y="256">D</text>
+        <path class="dim" d="M36 30 V190 M30 30 H42 M30 190 H42"/>
+        <text class="dimt" x="22" y="114">H</text>
+      </svg>
+      <figcaption class="cap">Placeholder: CAD turntable or wireframe-to-solid clip, WebM loop</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter" id="print" data-chapter="print">
+    <div class="text">
+      <h2>Hold it in your hands.</h2>
+      <p>A 3D-printed prototype or proof of concept, tested before any tooling money is spent.</p>
+      <a class="more" href="https://prototyping.pocketrolf.com">See prototypes</a>
+    </div>
+    <figure class="frame f-print" role="img" aria-label="Placeholder for a 3D printing clip">
+      <svg class="obj" viewBox="-20 0 240 260">
+        <use href="#vessel" style="--f:none;--s:rgba(241,235,228,.35);--d:4 4"/>
+        <g clip-path="url(#printed)"><use href="#vessel" style="--f:url(#layers);--s:#ff6a1f"/></g>
+        <g id="printHead" transform="translate(0 230)">
+          <line x1="30" y1="0" x2="170" y2="0" stroke="#ff6a1f" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <rect x="94" y="-12" width="12" height="12" fill="#ff6a1f"/>
+        </g>
+      </svg>
+      <figcaption class="cap">Placeholder: print timelapse or photo of the printed part. The layers build as you scroll.</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter" id="render" data-chapter="render">
+    <div class="text">
+      <h2>Show it before it exists.</h2>
+      <p>Photorealistic renders and animation for catalogues, trade shows and sales decks.</p>
+      <a class="more" href="https://3drenders.pocketrolf.com">See 3D renders</a>
+    </div>
+    <figure class="frame f-render" role="img" aria-label="Placeholder for a finished render or animation">
+      <svg class="obj" viewBox="-20 0 240 260"><ellipse cx="100" cy="228" rx="78" ry="8" fill="url(#floor)"/><use href="#vessel"/></svg>
+      <figcaption class="cap">Placeholder: finished animation, MP4 or Vimeo embed</figcaption>
+    </figure>
+  </section>
+
+  <section class="more-lab" data-chapter="intro" aria-labelledby="morelab">
+    <h2 id="morelab">More from the lab.</h2>
+    <div class="doors">
+      <a class="door" href="https://training.pocketrolf.com">
+        <figure class="frame empty"><figcaption class="cap">Placeholder: Training teaser image or loop</figcaption></figure>
+        <h3>Training</h3>
+        <p>Learn the methods behind the work.</p>
+      </a>
+      <a class="door" href="https://artefactum.pocketrolf.com">
+        <figure class="frame empty"><figcaption class="cap">Placeholder: Artefactum product image or loop</figcaption></figure>
+        <h3>Artefactum</h3>
+        <p>Objects designed in the lab, made to be owned.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="contact" id="contact" data-chapter="intro">
+    <h2>Have a product that needs to be seen?</h2>
+    <p>Send a short brief: what it is, who it is for and when you need it.</p>
+    <!-- TODO: replace with your real mailbox -->
+    <a class="mail" href="mailto:rolf.sundstrom@pocketrolf.com">rolf.sundstrom@pocketrolf.com</a>
+  </section>
+</main>
+
+<footer id="links" data-chapter="intro">
+  <span>Pocket Rolf 3D Labs</span>
+  <ul>
+    <li><a href="https://prototyping.pocketrolf.com">Prototyping</a></li>
+    <li><a href="https://3drenders.pocketrolf.com">3D renders</a></li>
+    <li><a href="https://training.pocketrolf.com">Training</a></li>
+    <li><a href="https://artefactum.pocketrolf.com">Artefactum</a></li>
+  </ul>
+</footer>
+
+<script>
+(function(){
+  var body=document.body;
+  var chapters=[].slice.call(document.querySelectorAll('[data-chapter]'));
+  var railLinks=[].slice.call(document.querySelectorAll('.rail a'));
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setStage(id){
+    body.setAttribute('data-stage',id);
+    railLinks.forEach(function(a){
+      if(a.getAttribute('href')==='#'+id){a.setAttribute('aria-current','true');}
+      else{a.removeAttribute('aria-current');}
+    });
+  }
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){if(e.isIntersecting){setStage(e.target.getAttribute('data-chapter'));}});
+    },{rootMargin:'-50% 0px -50% 0px'});
+    chapters.forEach(function(c){io.observe(c);});
+  }
+
+  /* Prototype chapter: layers build from the bottom up as the frame scrolls through. */
+  var frame=document.querySelector('.f-print');
+  var clip=document.getElementById('printClip');
+  var head=document.getElementById('printHead');
+  function updatePrint(){
+    var p=1;
+    if(!reduce){
+      var r=frame.getBoundingClientRect(), vh=window.innerHeight;
+      p=(vh-r.top)/(vh+r.height);
+      p=Math.min(1,Math.max(0,(p-0.2)/0.5));
+    }
+    var y=230-220*p;
+    clip.setAttribute('y',y);
+    clip.setAttribute('height',260-y);
+    head.setAttribute('transform','translate(0 '+y+')');
+  }
+  window.addEventListener('scroll',updatePrint,{passive:true});
+  window.addEventListener('resize',updatePrint);
+  updatePrint();
+})();
+</script>
 </body>
 </html>
