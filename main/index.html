@@ -61,6 +61,7 @@ a:hover{text-decoration-thickness:2px}
 /* ---------- Frames (placeholders for images and video) ---------- */
 .frame{position:relative;margin:0;aspect-ratio:16/9;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;transition:border-color .9s ease}
 .frame .obj{height:84%;width:auto;display:block}
+.frame > img, .frame > video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cap{position:absolute;left:.9rem;bottom:.7rem;right:.9rem;font-size:.8rem;color:var(--muted)}
 .frame.empty{aspect-ratio:4/3}
 .frame.empty .cap{position:static;text-align:center;padding:1rem}
@@ -164,12 +165,11 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5r
 <main>
   <!-- Hero: the finished render look. Swap the frame for a full-screen looping video. -->
   <section class="hero" id="top" data-chapter="intro">
-    <figure class="frame" role="img" aria-label="Placeholder for a looping hero render">
-      <!-- Video example (muted loops autoplay on phones):
-      <video autoplay muted loop playsinline poster="hero.jpg"><source src="https://YOUR-HOST/hero.webm" type="video/webm"></video> -->
-      <svg class="obj" viewBox="-20 0 240 260"><ellipse cx="100" cy="228" rx="78" ry="8" fill="url(#floor)"/><use href="#vessel"/></svg>
-      <figcaption class="cap">Placeholder: hero render loop, WebM or MP4, under 5 MB</figcaption>
-    </figure>
+    <figure class="frame">
+  <video autoplay muted loop playsinline aria-hidden="true">
+    <source src="https://media.pocketrolf.com/hero.webm" type="video/webm">
+  </video>
+</figure>
     <div class="hero-copy">
       <h1>From idea to launch.</h1>
       <div class="actions">
@@ -183,16 +183,9 @@ footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5r
     <div class="text">
       <h2>From an idea or problem.</h2>
     </div>
-    <figure class="frame f-sketch" role="img" aria-label="Placeholder for a sketching timelapse">
-      <svg class="obj" viewBox="-20 0 240 260">
-        <use href="#vessel"/>
-        <path class="dim" d="M36 34 V186 M31 42 L36 34 L41 42 M31 178 L36 186 L41 178"/>
-        <text class="dimt" x="-16" y="114">how tall?</text>
-        <path class="dim" d="M150 74 Q166 84 172 90"/>
-        <text class="dimt" x="118" y="70">inlet here?</text>
-      </svg>
-      <figcaption class="cap">Placeholder: sketch timelapse or photo of notes, WebM loop or JPG</figcaption>
-    </figure>
+<figure class="frame f-sketch">
+  <img src="media/chapter1.webp" alt="Hand-drawn sketches of the product concept" width="1600" height="900" loading="lazy">
+</figure>
   </section>
 
   <section class="chapter" id="cad" data-chapter="cad">
